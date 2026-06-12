@@ -492,7 +492,7 @@
             <div class="form-group full field-hidden" id="usdtAddressGroup">
                 <label>USDT 合约地址</label>
                 <input type="text" id="usdtAddress" placeholder="主网: 0x55d398326f99059fF775485246999027B3197955">
-                <span style="font-size:0.75em; color:#888; margin-top:4px;" id="usdtAddressHint">主网: 0x55d398326f99059fF775485246999027B3197955 | 测试网: 0x337610d9832887406217512bE3f2f0c4fCbA8074</span>
+                <span style="font-size:0.75em; color:#888; margin-top:4px;" id="usdtAddressHint">主网: 0x55d398326f99059fF775485246999027B3197955 | 测试网: 0x66E972502A34A625828C544a1914E8D8cc2A9dE5</span>
             </div>
             <div class="form-group full">
                 <div class="toggle-group">
@@ -764,7 +764,7 @@
                 if (parseInt(document.getElementById('baseCurrency').value) === 1) {
                     const usdtAddr = walletChainId === 56
                         ? '0x55d398326f99059fF775485246999027B3197955'
-                        : '0x337610d9832887406217512bE3f2f0c4fCbA8074';
+                        : '0x66E972502A34A625828C544a1914E8D8cc2A9dE5';
                     document.getElementById('usdtAddress').value = usdtAddr;
                 }
             }
@@ -1014,7 +1014,7 @@
         const chainId = parseInt(document.getElementById('network').value);
         const usdtAddr = chainId === 56
             ? '0x55d398326f99059fF775485246999027B3197955'
-            : '0x337610d9832887406217512bE3f2f0c4fCbA8074';
+            : '0x66E972502A34A625828C544a1914E8D8cc2A9dE5';
         document.getElementById('usdtAddress').value = usdtAddr;
     }
 
@@ -1141,7 +1141,7 @@
         if (baseCurrencyVal === 1) {
             usdtAddrInput = document.getElementById('usdtAddress').value.trim();
             if (!usdtAddrInput || !usdtAddrInput.startsWith('0x') || usdtAddrInput.length !== 42) {
-                alert('请填写有效的 USDT 合约地址！\n\n主网: 0x55d398326f99059fF775485246999027B3197955\n测试网: 0x337610d9832887406217512bE3f2f0c4fCbA8074');
+                alert('请填写有效的 USDT 合约地址！\n\n主网: 0x55d398326f99059fF775485246999027B3197955\n测试网: 0x66E972502A34A625828C544a1914E8D8cc2A9dE5');
                 return;
             }
         }
