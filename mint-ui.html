@@ -422,11 +422,11 @@
             </div>
 
             <div class="info-grid">
-                <div class="info-item">
+                <div class="info-item" id="mintPriceItemBNB">
                     <div class="info-label">Mint 价格 (BNB)</div>
-                    <div class="info-value" id="mintPrice">-</div>
+                    <div class="info-value" id="mintPriceBNB">-</div>
                 </div>
-                <div class="info-item">
+                <div class="info-item" id="mintPriceItemUSDT" style="display:none;">
                     <div class="info-label">Mint 价格 (USDT)</div>
                     <div class="info-value" id="mintPriceUSDT">-</div>
                 </div>
@@ -452,25 +452,20 @@
                 <div class="progress-text">进度: <span id="progressText">0</span>%</div>
             </div>
 
-            <!-- Mint 按钮 -->
-            <div style="display:flex; gap:10px; margin-bottom:10px;">
-                <button class="btn btn-primary" id="mintBtnBNB" onclick="doMintBNB()" style="flex:1;">
-                    💎 BNB Mint
-                </button>
-                <button class="btn btn-primary" id="mintBtnUSDT" onclick="doMintUSDT()" style="flex:1; background:linear-gradient(135deg, #26a17b, #1a8c6a);">
-                    💵 USDT Mint
-                </button>
-            </div>
+            <!-- Mint 按钮 (根据 baseCurrency 自动切换) -->
+            <button class="btn btn-primary" id="mintBtn" onclick="doMint()" style="width:100%; margin-bottom:10px;">
+                🔍 检测模式中...
+            </button>
 
             <!-- 分红领取区域 -->
             <div class="dividend-section">
                 <div class="dividend-header">
-                    <div class="dividend-title">💰 持币分红</div>
+                    <div class="dividend-title" id="dividendTitle">💰 持币分红</div>
                     <button style="background:none; border:none; cursor:pointer; font-size:16px; color:#b8860b;" onclick="refreshDividend()" title="刷新分红">🔄</button>
                 </div>
                 <div class="dividend-amount">
                     <span id="dividendAmount">0.0000</span>
-                    <small>USDT</small>
+                    <small id="dividendUnit">USDT</small>
                 </div>
                 <div class="dividend-detail" id="dividendDetail">查询中...</div>
                 <button class="btn-claim" id="claimBtn" onclick="doClaimDividend()" disabled>
@@ -490,6 +485,7 @@
     <script>
         let provider, signer, contract, userAddress;
         let currentChainId = null;
+        let currentMode = null; // 0=BNB, 1=USDT
         let selectedWallet = 'metamask'; // 默认选择 MetaMask
         let activeEthereum = null; // 实际使用的 ethereum provider
 
@@ -513,6 +509,7 @@
             "function name() view returns (string)",
             "function symbol() view returns (string)",
             "function usdtToken() view returns (address)",
+            "function baseCurrency() view returns (uint256)",
             "function dividendOf(address) view returns (uint256)",
             "function claimDividend()",
             "function dividendDistributor() view returns (address)",
@@ -873,9 +870,10 @@
 
         async function refreshInfo() {
             try {
-                const [mintActive, mintPriceVal, mintPriceUSDTVal, mintCount, mintedSlots, totalMintSlots, hasMinted, bnbBal, tokenName, buyTaxVal, sellTaxVal] =
+                const [mintActive, baseCurrencyVal, mintPriceVal, mintPriceUSDTVal, mintCount, mintedSlots, totalMintSlots, hasMinted, bnbBal, tokenName, buyTaxVal, sellTaxVal] =
                     await Promise.all([
                         contract.mintActive(),
+                        contract.baseCurrency(),
                         contract.mintPrice(),
                         contract.mintPriceUSDT(),
                         contract.mintCount(),
@@ -888,15 +886,27 @@
                         contract.sellTax().catch(() => 0)
                     ]);
 
+                // 检测模式：0=BNB, 1=USDT
+                currentMode = baseCurrencyVal.toNumber();
+                const isBNBMode = currentMode === 0;
+                const isUSDTMode = currentMode === 1;
+
                 if (tokenName) {
                     document.querySelector('h1').textContent = '🚀 ' + tokenName;
                 }
 
-                // 显示 Mint 价格
+                // 根据模式显示/隐藏价格项
+                document.getElementById('mintPriceItemBNB').style.display = isBNBMode ? '' : 'none';
+                document.getElementById('mintPriceItemUSDT').style.display = isUSDTMode ? '' : 'none';
+
+                // 显示 Mint 价格（只设置活动模式的价格）
                 const bnbPrice = parseFloat(ethers.utils.formatEther(mintPriceVal));
                 const usdtPrice = parseFloat(ethers.utils.formatUnits(mintPriceUSDTVal, 6));
-                document.getElementById('mintPrice').textContent = bnbPrice > 0 ? bnbPrice.toFixed(4) + ' BNB' : '未启用';
-                document.getElementById('mintPriceUSDT').textContent = usdtPrice > 0 ? usdtPrice.toFixed(2) + ' USDT' : '未启用';
+                if (isBNBMode) {
+                    document.getElementById('mintPriceBNB').textContent = bnbPrice > 0 ? bnbPrice.toFixed(4) + ' BNB' : '未启用';
+                } else if (isUSDTMode) {
+                    document.getElementById('mintPriceUSDT').textContent = usdtPrice > 0 ? usdtPrice.toFixed(2) + ' USDT' : '未启用';
+                }
                 document.getElementById('mintCount').textContent =
                     parseFloat(ethers.utils.formatEther(mintCount)).toLocaleString();
                 document.getElementById('mintedSlots').textContent =
@@ -912,23 +922,28 @@
                 document.getElementById('progressFill').style.width = pct.toFixed(1) + '%';
                 document.getElementById('progressText').textContent = pct.toFixed(1);
 
-                // 更新 Mint 按钮状态
-                const bnbBtn = document.getElementById('mintBtnBNB');
-                const usdtBtn = document.getElementById('mintBtnUSDT');
+                // 更新单一 Mint 按钮状态（根据模式自动切换）
+                const mintBtn = document.getElementById('mintBtn');
                 if (!mintActive) {
-                    bnbBtn.disabled = true; bnbBtn.textContent = '⛔ Mint 未开启';
-                    usdtBtn.disabled = true; usdtBtn.textContent = '⛔ Mint 未开启';
+                    mintBtn.disabled = true; mintBtn.textContent = '⛔ Mint 未开启';
+                    mintBtn.style.background = 'linear-gradient(135deg, #999, #666)';
                 } else if (hasMinted) {
-                    bnbBtn.disabled = true; bnbBtn.textContent = '✅ 已 Mint';
-                    usdtBtn.disabled = true; usdtBtn.textContent = '✅ 已 Mint';
+                    mintBtn.disabled = true; mintBtn.textContent = '✅ 已 Mint';
+                    mintBtn.style.background = 'linear-gradient(135deg, #4caf50, #388e3c)';
                 } else if (mintedSlots.gte(totalMintSlots)) {
-                    bnbBtn.disabled = true; bnbBtn.textContent = '🎉 Mint 已满';
-                    usdtBtn.disabled = true; usdtBtn.textContent = '🎉 Mint 已满';
+                    mintBtn.disabled = true; mintBtn.textContent = '🎉 Mint 已满';
+                    mintBtn.style.background = 'linear-gradient(135deg, #ff9800, #f57c00)';
+                } else if (isBNBMode) {
+                    mintBtn.disabled = bnbPrice <= 0;
+                    mintBtn.textContent = bnbPrice > 0 ? '💎 BNB Mint (' + bnbPrice.toFixed(4) + ' BNB)' : '💎 BNB 未启用';
+                    mintBtn.style.background = 'linear-gradient(135deg, #667eea, #764ba2)';
+                } else if (isUSDTMode) {
+                    mintBtn.disabled = usdtPrice <= 0;
+                    mintBtn.textContent = usdtPrice > 0 ? '💵 USDT Mint (' + usdtPrice.toFixed(2) + ' U)' : '💵 USDT 未启用';
+                    mintBtn.style.background = 'linear-gradient(135deg, #26a17b, #1a8c6a)';
                 } else {
-                    bnbBtn.disabled = bnbPrice <= 0;
-                    bnbBtn.textContent = bnbPrice > 0 ? '💎 BNB Mint (' + bnbPrice + ' BNB)' : '💎 BNB 未启用';
-                    usdtBtn.disabled = usdtPrice <= 0;
-                    usdtBtn.textContent = usdtPrice > 0 ? '💵 USDT Mint (' + usdtPrice + ' U)' : '💵 USDT 未启用';
+                    mintBtn.disabled = true; mintBtn.textContent = '❓ 未知模式';
+                    mintBtn.style.background = 'linear-gradient(135deg, #999, #666)';
                 }
 
                 // 刷新分红信息
@@ -944,16 +959,26 @@
 
         async function refreshDividend() {
             try {
+                const isBNBMode = currentMode === 0;
+                const isUSDTMode = currentMode === 1;
+                const currencySymbol = isBNBMode ? 'BNB' : 'USDT';
+
+                // 根据模式更新分红区域标签
+                document.getElementById('dividendTitle').textContent = '💰 持币分红 (' + currencySymbol + ')';
+                document.getElementById('dividendUnit').textContent = currencySymbol;
+
                 // 获取可领取分红金额（通过主合约查询）
                 const dividendAmt = await contract.dividendOf(userAddress);
-                const dividendUSDT = parseFloat(ethers.utils.formatUnits(dividendAmt, 6));
+                const dividendDisplay = isBNBMode 
+                    ? parseFloat(ethers.utils.formatEther(dividendAmt))
+                    : parseFloat(ethers.utils.formatUnits(dividendAmt, 6));
 
-                document.getElementById('dividendAmount').textContent = dividendUSDT.toFixed(6);
+                document.getElementById('dividendAmount').textContent = dividendDisplay.toFixed(6);
 
                 const claimBtn = document.getElementById('claimBtn');
-                if (dividendUSDT > 0) {
+                if (dividendDisplay > 0) {
                     claimBtn.disabled = false;
-                    claimBtn.textContent = '💰 领取 ' + dividendUSDT.toFixed(6) + ' USDT';
+                    claimBtn.textContent = '💰 领取 ' + dividendDisplay.toFixed(6) + ' ' + currencySymbol;
                 } else {
                     claimBtn.disabled = true;
                     claimBtn.textContent = '💰 暂无可领取分红';
@@ -969,12 +994,16 @@
                         dividendContract.distributedAmount().catch(() => ethers.BigNumber.from(0))
                     ]);
 
-                    const totalUSDT = parseFloat(ethers.utils.formatUnits(totalDiv, 6));
-                    const distUSDT = parseFloat(ethers.utils.formatUnits(distributed, 6));
+                    const totalDisplay = isBNBMode 
+                        ? parseFloat(ethers.utils.formatEther(totalDiv))
+                        : parseFloat(ethers.utils.formatUnits(totalDiv, 6));
+                    const distDisplay = isBNBMode
+                        ? parseFloat(ethers.utils.formatEther(distributed))
+                        : parseFloat(ethers.utils.formatUnits(distributed, 6));
                     document.getElementById('dividendDetail').textContent =
-                        '池总分红: ' + totalUSDT.toFixed(4) + ' USDT | 已分配: ' + distUSDT.toFixed(4) + ' USDT';
+                        '池总分红: ' + totalDisplay.toFixed(4) + ' ' + currencySymbol + ' | 已分配: ' + distDisplay.toFixed(4) + ' ' + currencySymbol;
                 } catch (detailErr) {
-                    document.getElementById('dividendDetail').textContent = '持币即可获得 USDT 分红';
+                    document.getElementById('dividendDetail').textContent = '持币即可获得 ' + currencySymbol + ' 分红';
                 }
             } catch (err) {
                 document.getElementById('dividendAmount').textContent = '0.0000';
@@ -996,7 +1025,8 @@
                 showStatus('交易已提交，等待链上确认...', 'warning');
                 await tx.wait();
 
-                showStatus('🎉 分红领取成功！USDT 已到账', 'success');
+                const currencySymbol = currentMode === 0 ? 'BNB' : 'USDT';
+                showStatus('🎉 分红领取成功！' + currencySymbol + ' 已到账', 'success');
                 // 刷新余额和分红
                 const bnbBal = await provider.getBalance(userAddress);
                 document.getElementById('bnbBalance').textContent =
@@ -1016,8 +1046,24 @@
             }
         }
 
+        async function doMint() {
+            if (currentMode === 0) {
+                await doMintBNB();
+            } else if (currentMode === 1) {
+                await doMintUSDT();
+            } else {
+                showStatus('无法确定 Mint 模式，请刷新页面重试', 'error');
+            }
+        }
+
         async function doMintBNB() {
             try {
+                // 模式检查
+                if (currentMode !== 0) {
+                    showStatus('BNB Mint 未启用', 'error');
+                    return;
+                }
+
                 const network = await provider.getNetwork();
                 const chainId = Number(network.chainId);
                 if (chainId !== 56 && chainId !== 97) {
@@ -1025,7 +1071,7 @@
                     return;
                 }
 
-                const mintBtn = document.getElementById('mintBtnBNB');
+                const mintBtn = document.getElementById('mintBtn');
                 mintBtn.disabled = true;
                 mintBtn.innerHTML = '<span class="loading"></span>Mint 中...';
                 showStatus('请在钱包中确认 BNB Mint 交易...', 'warning');
@@ -1058,7 +1104,7 @@
                     msg = '交易已取消';
                 }
                 showStatus('Mint 失败: ' + msg, 'error');
-                const mintBtn = document.getElementById('mintBtnBNB');
+                const mintBtn = document.getElementById('mintBtn');
                 mintBtn.disabled = false;
                 mintBtn.textContent = '💎 重试 BNB Mint';
             }
@@ -1066,6 +1112,12 @@
 
         async function doMintUSDT() {
             try {
+                // 模式检查
+                if (currentMode !== 1) {
+                    showStatus('USDT Mint 未启用', 'error');
+                    return;
+                }
+
                 const network = await provider.getNetwork();
                 const chainId = Number(network.chainId);
                 if (chainId !== 56 && chainId !== 97) {
@@ -1073,7 +1125,7 @@
                     return;
                 }
 
-                const mintBtn = document.getElementById('mintBtnUSDT');
+                const mintBtn = document.getElementById('mintBtn');
                 mintBtn.disabled = true;
                 mintBtn.innerHTML = '<span class="loading"></span>授权中...';
                 showStatus('正在检查 USDT 授权...', 'warning');
@@ -1121,7 +1173,7 @@
                     msg = '交易已取消';
                 }
                 showStatus('Mint 失败: ' + msg, 'error');
-                const mintBtn = document.getElementById('mintBtnUSDT');
+                const mintBtn = document.getElementById('mintBtn');
                 mintBtn.disabled = false;
                 mintBtn.textContent = '💵 重试 USDT Mint';
             }

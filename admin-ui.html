@@ -469,13 +469,9 @@
                 </div>
                 <div class="divider"></div>
                 <div class="form-grid">
-                    <div class="form-group">
-                        <label>Mint 价格 (BNB)</label>
-                        <div id="mintPriceDisplay" style="padding:10px 0; color:#00d4aa; font-weight:600;">--</div>
-                    </div>
-                    <div class="form-group">
-                        <label>Mint 价格 (USDT)</label>
-                        <div id="mintPriceUSDTDisplay" style="padding:10px 0; color:#00d4aa; font-weight:600;">--</div>
+                    <div class="form-group" id="mintPriceViewGroup">
+                        <label id="mintPriceViewLabel">Mint 价格</label>
+                        <div id="mintPriceViewDisplay" style="padding:10px 0; color:#00d4aa; font-weight:600;">--</div>
                     </div>
                     <div class="form-group">
                         <label>每份代币数量</label>
@@ -483,21 +479,31 @@
                     </div>
                 </div>
                 <div class="divider"></div>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label>新 BNB Mint 价格 (BNB)</label>
-                        <input type="number" id="newMintPrice" placeholder="0.01" step="0.0001">
-                    </div>
-                    <div class="form-group">
-                        <label>新 USDT Mint 价格 (USDT)</label>
-                        <input type="number" id="newMintPriceUSDT" placeholder="0.5" step="0.0001">
+                <!-- BNB 模式：设置 BNB Mint 价格 -->
+                <div id="mintBnbSection" style="display:none;">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>新 BNB Mint 价格 (BNB)</label>
+                            <input type="number" id="newMintPrice" placeholder="0.01" step="0.0001">
+                        </div>
+                        <div class="form-group" style="display:flex; align-items:flex-end;">
+                            <button class="btn btn-primary btn-sm" onclick="setMintPrice()">设置 BNB Mint 价格</button>
+                        </div>
                     </div>
                 </div>
-                <div class="btn-row">
-                    <button class="btn btn-primary btn-sm" onclick="setMintPrice()">设置 BNB Mint 价格</button>
-                    <button class="btn btn-primary btn-sm" onclick="setMintPriceUSDT()">设置 USDT Mint 价格</button>
+                <!-- USDT 模式：设置 USDT Mint 价格 -->
+                <div id="mintUsdtSection" style="display:none;">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>新 USDT Mint 价格 (USDT)</label>
+                            <input type="number" id="newMintPriceUSDT" placeholder="0.5" step="0.0001">
+                        </div>
+                        <div class="form-group" style="display:flex; align-items:flex-end;">
+                            <button class="btn btn-primary btn-sm" onclick="setMintPriceUSDT()">设置 USDT Mint 价格</button>
+                        </div>
+                    </div>
                 </div>
-                <div class="info-box">
+                <div class="info-box" id="mintRuleInfo">
                     <b>Mint 规则</b><br>
                     支持 BNB 和 USDT 两种方式 Mint；单钱包限购一份；Mint 满后合约停止接收；50% 资金自动添加 token/USDT 流动性
                 </div>
@@ -742,6 +748,7 @@
                 <div class="card-title">
                     <div class="icon icon-dividend">&#x1F4B3;</div>
                     分红合约管理
+                    <span id="divModeBadge" style="margin-left:8px;"></span>
                 </div>
                 <div class="dash-grid" id="dividendDash"></div>
                 <div class="divider"></div>
@@ -755,6 +762,62 @@
 
                 <div class="divider"></div>
 
+                <!-- BNB 分红模式 -->
+                <div id="divBnbSection" style="display:none;">
+                    <label>手动存入 BNB 到分红池</label>
+                    <div class="form-grid" style="margin-top:8px;">
+                        <div class="form-group">
+                            <label>存入金额 (BNB)</label>
+                            <input type="number" id="divDepositBnbAmount" placeholder="0.01" step="0.001">
+                        </div>
+                        <div class="form-group" style="display:flex; align-items:flex-end;">
+                            <button class="btn btn-success btn-sm" onclick="depositBNBToDividend()">存入 BNB</button>
+                        </div>
+                    </div>
+                    <div class="divider"></div>
+                    <label>提取分红池 BNB</label>
+                    <div class="form-grid" style="margin-top:8px;">
+                        <div class="form-group">
+                            <label>接收地址</label>
+                            <input type="text" id="divWithdrawBnbTo" placeholder="0x... 留空=Admin钱包">
+                        </div>
+                        <div class="form-group">
+                            <label>金额 (BNB)</label>
+                            <input type="number" id="divWithdrawBnbAmount" placeholder="0.1" step="0.001">
+                        </div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="withdrawDividendBNB()">提取 BNB</button>
+                    <div class="divider"></div>
+                </div>
+
+                <!-- USDT 分红模式 -->
+                <div id="divUsdtSection" style="display:none;">
+                    <label>手动存入 USDT 到分红池</label>
+                    <div class="form-grid" style="margin-top:8px;">
+                        <div class="form-group">
+                            <label>存入金额 (USDT)</label>
+                            <input type="number" id="divDepositUsdtAmount" placeholder="0.1" step="0.001">
+                        </div>
+                        <div class="form-group" style="display:flex; align-items:flex-end;">
+                            <button class="btn btn-success btn-sm" onclick="depositUSDTToDividend()">存入 USDT</button>
+                        </div>
+                    </div>
+                    <div class="divider"></div>
+                    <label>分红合约紧急提取 USDT</label>
+                    <div class="form-grid" style="margin-top:8px;">
+                        <div class="form-group">
+                            <label>接收地址</label>
+                            <input type="text" id="divWithdrawUSDTTo" placeholder="0x... 留空=Admin钱包">
+                        </div>
+                        <div class="form-group">
+                            <label>金额 (USDT)</label>
+                            <input type="number" id="divWithdrawUSDTAmount" placeholder="0.1" step="0.001">
+                        </div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="dividendWithdrawStuckUSDT()">提取 USDT</button>
+                    <div class="divider"></div>
+                </div>
+
                 <label>修改分红合约 Admin</label>
                 <div class="form-grid" style="margin-top:8px;">
                     <div class="form-group">
@@ -767,21 +830,6 @@
                     </div>
                 </div>
                 <button class="btn btn-warning btn-sm" onclick="setDividendAdmin()">修改 Admin</button>
-
-                <div class="divider"></div>
-
-                <label>分红合约紧急提取 USDT</label>
-                <div class="form-grid" style="margin-top:8px;">
-                    <div class="form-group">
-                        <label>接收地址</label>
-                        <input type="text" id="divWithdrawUSDTTo" placeholder="0x... 留空=Admin钱包">
-                    </div>
-                    <div class="form-group">
-                        <label>金额 (USDT)</label>
-                        <input type="number" id="divWithdrawUSDTAmount" placeholder="0.1" step="0.001">
-                    </div>
-                </div>
-                <button class="btn btn-danger btn-sm" onclick="dividendWithdrawStuckUSDT()">提取 USDT</button>
 
                 <div class="divider"></div>
 
@@ -806,7 +854,7 @@
 
                 <label>紧急操作</label>
                 <div class="btn-row">
-                    <button class="btn btn-danger btn-sm" onclick="dividendEmergencyWithdraw()">emergencyWithdraw() 提取全部USDT</button>
+                    <button class="btn btn-danger btn-sm" onclick="dividendEmergencyWithdraw()">emergencyWithdraw() 提取全部资金</button>
                 </div>
             </div>
         </div>
@@ -869,6 +917,9 @@
     let provider, signer, connectedAddress;
     let tokenContract, dividendContract;
     let tokenAddr, dividendAddr;
+    let baseCurrencyMode = 0; // 0=BNB, 1=USDT
+    let dividendIsBNB = true; // true=BNB分红, false=USDT分红
+    let dividendRewardTokenAddr = '0x0000000000000000000000000000000000000000';
 
     // 地址校验工具：规范化 checksum， reject 非法地址
     function safeAddr(input, fieldName) {
@@ -888,6 +939,7 @@
         "function mintPrice() view returns (uint256)",
         "function mintPriceUSDT() view returns (uint256)",
         "function usdtToken() view returns (address)",
+        "function baseCurrency() view returns (uint256)",
         "function totalMintSlots() view returns (uint256)",
         "function totalSupply_() view returns (uint256)",
         "function totalSupply() view returns (uint256)",
@@ -951,14 +1003,17 @@
         "function unpaidDividends(address) view returns (uint256)",
         "function shares(address) view returns (uint256)",
         "function usdtToken() view returns (address)",
+        "function rewardToken() view returns (address)",
         // Write
         "function setAdmin(address _admin)",
+        "function deposit() payable",
+        "function depositUSDT(uint256 amount)",
         "function withdrawStuckUSDT(address to, uint256 amount)",
+        "function withdrawStuckRewards(address to, uint256 amount)",
         "function rescueToken(address token_, address to, uint256 amount)",
         "function emergencyWithdraw()",
         "function claim()",
-        "function claimFor(address[] shareholders)",
-        "function deposit(uint256 amount)"
+        "function claimFor(address[] shareholders)"
     ];
 
     // ============ 钱包 ============
@@ -1095,7 +1150,26 @@
             document.getElementById('dashboardCard').style.display = 'block';
             document.getElementById('adminPanels').style.display = 'block';
 
-            setStatus('合约加载成功！Owner: ' + owner, 'success');
+            // 检测 baseCurrency 模式
+            try {
+                const bc = await tokenContract.baseCurrency();
+                baseCurrencyMode = bc.toNumber();
+            } catch(e) {
+                baseCurrencyMode = 0; // 默认 BNB
+            }
+
+            // 检测分红合约 rewardToken
+            try {
+                dividendRewardTokenAddr = await dividendContract.rewardToken();
+                dividendIsBNB = (dividendRewardTokenAddr === ethers.constants.AddressZero);
+            } catch(e) {
+                dividendIsBNB = false; // 默认 USDT（旧版合约兼容）
+            }
+
+            // 根据模式显示/隐藏相关控件
+            updateModeUI();
+
+            setStatus('合约加载成功！Owner: ' + owner + (baseCurrencyMode === 0 ? ' [BNB模式]' : ' [USDT模式]'), 'success');
             await refreshDashboard();
         } catch (err) {
             console.error('加载合约失败:', err);
@@ -1112,7 +1186,7 @@
                 owner, mintActive, mintedSlots, totalMintSlots, mintPrice, mintPriceUSDT,
                 totalSupply, tradingEnabled, openMode, timedOpenTimestamp,
                 buyTax, sellTax, marketingShare, burnShare, dividendShare, lpShare,
-                marketingWallet, whitelistEnabled, pairAddr, symbol, name, usdtTokenAddr
+                marketingWallet, whitelistEnabled, pairAddr, symbol, name, usdtTokenAddr, baseCurrency
             ] = await Promise.all([
                 tokenContract.owner(),
                 tokenContract.mintActive(),
@@ -1135,20 +1209,28 @@
                 tokenContract.uniswapV2Pair(),
                 tokenContract.symbol(),
                 tokenContract.name(),
-                tokenContract.usdtToken()
+                tokenContract.usdtToken(),
+                tokenContract.baseCurrency()
             ]);
 
             const mintPercent = totalMintSlots > 0 ? (mintedSlots * 100 / totalMintSlots).toFixed(1) : 0;
             const modeLabels = ['自动', '手动', '定时'];
+            const isBNBMode = baseCurrency.toNumber() === 0;
+            baseCurrencyMode = baseCurrency.toNumber();
+
+            const poolLabel = isBNBMode ? '底池: Token/BNB 🔥' : '底池: Token/USDT 💵';
+            const mintPriceLabel = isBNBMode
+                ? ethers.utils.formatEther(mintPrice) + ' BNB'
+                : ethers.utils.formatUnits(mintPriceUSDT, 6) + ' USDT';
+            const mintPriceLblTag = isBNBMode ? 'Mint 价格 (BNB)' : 'Mint 价格 (USDT)';
 
             document.getElementById('dashGrid').innerHTML = `
                 <div class="dash-item"><div class="val">${name}</div><div class="lbl">代币名称</div></div>
                 <div class="dash-item"><div class="val">${symbol}</div><div class="lbl">代币符号</div></div>
+                <div class="dash-item"><div class="val">${poolLabel}</div><div class="lbl">底池模式</div></div>
                 <div class="dash-item"><div class="val ${mintActive ? 'green' : 'red'}">${mintActive ? '开启' : '关闭'}</div><div class="lbl">Mint 状态</div></div>
                 <div class="dash-item"><div class="val">${mintedSlots}/${totalMintSlots}</div><div class="lbl">Mint 进度 (${mintPercent}%)</div></div>
-                <div class="dash-item"><div class="val">${ethers.utils.formatEther(mintPrice)}</div><div class="lbl">Mint 价格 (BNB)</div></div>
-                <div class="dash-item"><div class="val">${ethers.utils.formatUnits(mintPriceUSDT, 6)}</div><div class="lbl">Mint 价格 (USDT)</div></div>
-                <div class="dash-item"><div class="val">${usdtTokenAddr.slice(0,8)}...</div><div class="lbl">USDT 合约</div></div>
+                <div class="dash-item"><div class="val">${mintPriceLabel}</div><div class="lbl">${mintPriceLblTag}</div></div>
                 <div class="dash-item"><div class="val ${tradingEnabled ? 'green' : 'red'}">${tradingEnabled ? '已开盘' : '未开盘'}</div><div class="lbl">交易状态</div></div>
                 <div class="dash-item"><div class="val yellow">${modeLabels[openMode] || openMode}</div><div class="lbl">开盘模式</div></div>
                 <div class="dash-item"><div class="val">${(buyTax / 100).toFixed(1)}%/${(sellTax / 100).toFixed(1)}%</div><div class="lbl">买/卖税</div></div>
@@ -1156,15 +1238,34 @@
                 <div class="dash-item"><div class="val ${whitelistEnabled ? 'green' : 'red'}">${whitelistEnabled ? '启用' : '关闭'}</div><div class="lbl">白名单</div></div>
             `;
 
+            // 更新模式相关 UI
+            updateModeUI();
+
             // 更新子面板显示
             document.getElementById('mintStatusDisplay').innerHTML =
                 mintActive ? '<span class="badge badge-on">Mint 开启中</span>' : '<span class="badge badge-off">Mint 已关闭</span>';
             document.getElementById('mintProgressDisplay').innerHTML =
                 `${mintedSlots} / ${totalMintSlots} <span style="color:#888;">(${mintPercent}%)</span>`;
-            document.getElementById('mintPriceDisplay').textContent = ethers.utils.formatEther(mintPrice) + ' BNB';
-            document.getElementById('mintPriceUSDTDisplay').textContent = ethers.utils.formatUnits(mintPriceUSDT, 6) + ' USDT';
+            // 更新 Mint 价格显示（根据模式）
+            const priceViewLabel = document.getElementById('mintPriceViewLabel');
+            const priceViewDisplay = document.getElementById('mintPriceViewDisplay');
+            if (isBNBMode) {
+                priceViewLabel.textContent = 'Mint 价格 (BNB)';
+                priceViewDisplay.textContent = ethers.utils.formatEther(mintPrice) + ' BNB';
+            } else {
+                priceViewLabel.textContent = 'Mint 价格 (USDT)';
+                priceViewDisplay.textContent = ethers.utils.formatUnits(mintPriceUSDT, 6) + ' USDT';
+            }
             const perSlot = totalMintSlots > 0 ? totalSupply.mul(50).div(100).div(totalMintSlots) : ethers.BigNumber.from(0);
             document.getElementById('perSlotDisplay').textContent = ethers.utils.formatEther(perSlot) + ' ' + symbol;
+
+            // 更新 Mint 规则说明
+            const mintRuleInfo = document.getElementById('mintRuleInfo');
+            if (isBNBMode) {
+                mintRuleInfo.innerHTML = '<b>Mint 规则</b><br>BNB 模式：使用 BNB Mint；单钱包限购一份；Mint 满后合约停止接收；50% BNB 自动添加 Token/BNB 流动性';
+            } else {
+                mintRuleInfo.innerHTML = '<b>Mint 规则</b><br>USDT 模式：使用 USDT Mint；单钱包限购一份；Mint 满后合约停止接收；50% USDT 自动添加 Token/USDT 流动性';
+            }
 
             document.getElementById('tradingStatusDisplay').innerHTML =
                 tradingEnabled ? '<span class="badge badge-on">已开盘</span>' : '<span class="badge badge-off">未开盘</span>';
@@ -1193,29 +1294,62 @@
     async function refreshDividendDash() {
         if (!dividendContract) return;
         try {
-            const [admin, totalShares, totalDividends, totalUnpaid, usdtToken] = await Promise.all([
+            const [admin, totalShares, totalDividends, totalUnpaid] = await Promise.all([
                 dividendContract.admin(),
                 dividendContract.totalShares(),
                 dividendContract.totalDividends(),
-                dividendContract.getUnpaidDividends(),
-                dividendContract.usdtToken()
+                dividendContract.getUnpaidDividends()
             ]);
 
-            // 查询分红合约的 USDT 余额
-            let divUsdtBalance = '--';
+            // 检测 rewardToken
             try {
-                const usdtErc20 = new ethers.Contract(usdtToken, ["function balanceOf(address) view returns (uint256)"], provider);
-                const balance = await usdtErc20.balanceOf(dividendAddr);
-                divUsdtBalance = ethers.utils.formatUnits(balance, 6);
-            } catch(e) {}
+                dividendRewardTokenAddr = await dividendContract.rewardToken();
+                dividendIsBNB = (dividendRewardTokenAddr === ethers.constants.AddressZero);
+            } catch(e) {
+                // 旧版合约可能没有 rewardToken，保持默认
+            }
 
-            document.getElementById('dividendDash').innerHTML = `
-                <div class="dash-item"><div class="val" style="font-size:0.7em;word-break:break-all;">${admin.slice(0,8)}...${admin.slice(-6)}</div><div class="lbl">Admin</div></div>
-                <div class="dash-item"><div class="val">${ethers.utils.formatEther(totalShares)}</div><div class="lbl">总份额</div></div>
-                <div class="dash-item"><div class="val green">${ethers.utils.formatUnits(totalDividends, 6)}</div><div class="lbl">总分红 USDT</div></div>
-                <div class="dash-item"><div class="val yellow">${ethers.utils.formatUnits(totalUnpaid, 6)}</div><div class="lbl">待领分红 USDT</div></div>
-                <div class="dash-item"><div class="val green">${divUsdtBalance}</div><div class="lbl">合约 USDT 余额</div></div>
-            `;
+            // 更新模式 UI
+            updateModeUI();
+
+            // 更新模式徽章
+            const modeBadge = document.getElementById('divModeBadge');
+            if (dividendIsBNB) {
+                modeBadge.innerHTML = '<span class="badge badge-warn">BNB 分红模式 🔥</span>';
+            } else {
+                modeBadge.innerHTML = '<span class="badge badge-on">USDT 分红模式 💵</span>';
+            }
+
+            if (dividendIsBNB) {
+                // BNB 模式：查询分红合约 BNB 余额
+                const bnbBalance = await provider.getBalance(dividendAddr);
+                const bnbBalStr = ethers.utils.formatEther(bnbBalance);
+                document.getElementById('dividendDash').innerHTML = `
+                    <div class="dash-item"><div class="val" style="font-size:0.7em;word-break:break-all;">${admin.slice(0,8)}...${admin.slice(-6)}</div><div class="lbl">Admin</div></div>
+                    <div class="dash-item"><div class="val">${ethers.utils.formatEther(totalShares)}</div><div class="lbl">总份额</div></div>
+                    <div class="dash-item"><div class="val green">${ethers.utils.formatEther(totalDividends)}</div><div class="lbl">总分红 BNB</div></div>
+                    <div class="dash-item"><div class="val yellow">${ethers.utils.formatEther(totalUnpaid)}</div><div class="lbl">待领分红 BNB</div></div>
+                    <div class="dash-item"><div class="val green">${parseFloat(bnbBalStr).toFixed(6)}</div><div class="lbl">合约 BNB 余额</div></div>
+                `;
+            } else {
+                // USDT 模式：查询分红合约 USDT 余额
+                let divUsdtBalance = '--';
+                try {
+                    const usdtAddr = dividendRewardTokenAddr !== ethers.constants.AddressZero
+                        ? dividendRewardTokenAddr
+                        : await dividendContract.usdtToken();
+                    const usdtErc20 = new ethers.Contract(usdtAddr, ["function balanceOf(address) view returns (uint256)"], provider);
+                    const balance = await usdtErc20.balanceOf(dividendAddr);
+                    divUsdtBalance = ethers.utils.formatUnits(balance, 6);
+                } catch(e) {}
+                document.getElementById('dividendDash').innerHTML = `
+                    <div class="dash-item"><div class="val" style="font-size:0.7em;word-break:break-all;">${admin.slice(0,8)}...${admin.slice(-6)}</div><div class="lbl">Admin</div></div>
+                    <div class="dash-item"><div class="val">${ethers.utils.formatEther(totalShares)}</div><div class="lbl">总份额</div></div>
+                    <div class="dash-item"><div class="val green">${ethers.utils.formatUnits(totalDividends, 6)}</div><div class="lbl">总分红 USDT</div></div>
+                    <div class="dash-item"><div class="val yellow">${ethers.utils.formatUnits(totalUnpaid, 6)}</div><div class="lbl">待领分红 USDT</div></div>
+                    <div class="dash-item"><div class="val green">${divUsdtBalance}</div><div class="lbl">合约 USDT 余额</div></div>
+                `;
+            }
 
             document.getElementById('currentDivAdmin').textContent = admin;
             document.getElementById('currentDivAdmin2').textContent = admin;
@@ -1413,9 +1547,15 @@
                 dividendContract.getClaimableDividend(addr),
                 dividendContract.getShareholderInfo(addr)
             ]);
-            document.getElementById('divCheckResult').innerHTML =
-                `份额: ${ethers.utils.formatEther(info.shares)} | 待领: ${ethers.utils.formatUnits(claimable, 6)} USDT | ` +
-                `未结算: ${ethers.utils.formatUnits(info.unpaid, 6)} USDT`;
+            if (dividendIsBNB) {
+                document.getElementById('divCheckResult').innerHTML =
+                    `份额: ${ethers.utils.formatEther(info.shares)} | 待领: ${ethers.utils.formatEther(claimable)} BNB | ` +
+                    `未结算: ${ethers.utils.formatEther(info.unpaid)} BNB`;
+            } else {
+                document.getElementById('divCheckResult').innerHTML =
+                    `份额: ${ethers.utils.formatEther(info.shares)} | 待领: ${ethers.utils.formatUnits(claimable, 6)} USDT | ` +
+                    `未结算: ${ethers.utils.formatUnits(info.unpaid, 6)} USDT`;
+            }
         } catch (err) {
             document.getElementById('divCheckResult').innerHTML = '<span style="color:#ff6b6b;">查询失败: ' + (err.reason || err.message) + '</span>';
         }
@@ -1530,6 +1670,96 @@
             setStatus('复制失败，请手动复制: ' + text, 'error');
         }
         document.body.removeChild(ta);
+    }
+
+    // ============ 模式相关 UI 更新 ============
+
+    function updateModeUI() {
+        const isBNBMode = baseCurrencyMode === 0;
+
+        // Mint 管理：显示对应模式
+        const mintBnbSection = document.getElementById('mintBnbSection');
+        const mintUsdtSection = document.getElementById('mintUsdtSection');
+        if (mintBnbSection) mintBnbSection.style.display = isBNBMode ? 'block' : 'none';
+        if (mintUsdtSection) mintUsdtSection.style.display = isBNBMode ? 'none' : 'block';
+
+        // 分红合约：显示对应模式
+        const divBnbSection = document.getElementById('divBnbSection');
+        const divUsdtSection = document.getElementById('divUsdtSection');
+        if (divBnbSection) divBnbSection.style.display = dividendIsBNB ? 'block' : 'none';
+        if (divUsdtSection) divUsdtSection.style.display = dividendIsBNB ? 'none' : 'block';
+    }
+
+    // ============ BNB 分红模式：存入/提取 ============
+
+    async function depositBNBToDividend() {
+        if (!dividendContract || !signer) { alert('请先加载合约并连接钱包！'); return; }
+        const amount = document.getElementById('divDepositBnbAmount').value.trim();
+        if (!amount || parseFloat(amount) <= 0) { alert('请输入有效的 BNB 金额！'); return; }
+        if (!confirm(`确认向分红合约存入 ${amount} BNB？`)) return;
+        try {
+            setStatus('存入 BNB 到分红合约... 请在钱包确认', 'info');
+            const tx = await dividendContract.deposit({ value: ethers.utils.parseEther(amount) });
+            setStatus(`交易已提交，等待确认... Tx: ${tx.hash}`, 'info');
+            await tx.wait();
+            setStatus('BNB 存入成功！', 'success');
+            await refreshDashboard();
+        } catch (err) {
+            console.error('存入 BNB 失败:', err);
+            setStatus('存入 BNB 失败: ' + (err.reason || err.message), 'error');
+        }
+    }
+
+    async function withdrawDividendBNB() {
+        if (!dividendContract) { alert('请先加载合约！'); return; }
+        const toRaw = document.getElementById('divWithdrawBnbTo').value.trim() || connectedAddress;
+        const to = safeAddr(toRaw, '接收地址');
+        const amount = document.getElementById('divWithdrawBnbAmount').value.trim();
+        if (!amount || parseFloat(amount) <= 0) { alert('请输入有效的 BNB 金额！'); return; }
+        const weiAmount = ethers.utils.parseEther(amount);
+        await dividendCall('withdrawStuckRewards', [to, weiAmount]);
+    }
+
+    // ============ USDT 分红模式：存入 ============
+
+    async function depositUSDTToDividend() {
+        if (!dividendContract || !signer) { alert('请先加载合约并连接钱包！'); return; }
+        const amount = document.getElementById('divDepositUsdtAmount').value.trim();
+        if (!amount || parseFloat(amount) <= 0) { alert('请输入有效的 USDT 金额！'); return; }
+        if (!confirm(`确认向分红合约存入 ${amount} USDT？（需先 approve 再 depositUSDT）`)) return;
+        try {
+            // 获取 USDT 地址
+            const usdtAddr = dividendRewardTokenAddr !== ethers.constants.AddressZero
+                ? dividendRewardTokenAddr
+                : await dividendContract.usdtToken();
+            const usdtErc20 = new ethers.Contract(usdtAddr, [
+                "function approve(address spender, uint256 amount) returns (bool)",
+                "function allowance(address owner, address spender) view returns (uint256)"
+            ], signer);
+
+            const usdtAmount = ethers.utils.parseUnits(amount, 6);
+
+            // 检查并设置 approve
+            const allowance = await usdtErc20.allowance(connectedAddress, dividendAddr);
+            if (allowance.lt(usdtAmount)) {
+                setStatus('Approve USDT... 请在钱包确认', 'info');
+                const approveTx = await usdtErc20.approve(dividendAddr, usdtAmount);
+                setStatus('等待 Approve 确认...', 'info');
+                await approveTx.wait();
+                setStatus('Approve 成功，正在存入...', 'info');
+            }
+
+            // 调用 depositUSDT
+            setStatus('存入 USDT 到分红合约... 请在钱包确认', 'info');
+            const tx = await dividendContract.depositUSDT(usdtAmount);
+            setStatus(`交易已提交，等待确认... Tx: ${tx.hash}`, 'info');
+            await tx.wait();
+            setStatus('USDT 存入成功！', 'success');
+            await refreshDashboard();
+        } catch (err) {
+            console.error('存入 USDT 失败:', err);
+            setStatus('存入 USDT 失败: ' + (err.reason || err.message), 'error');
+        }
     }
 </script>
 </body>
